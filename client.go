@@ -100,6 +100,21 @@ type Client struct {
 	// bypassing all decryption, unmarshalling, and automated acks.
 	RawMessageHook func(messageID string, sender types.JID, rawNode *waBinary.Node)
 
+	// PrivacyTokenHook, if set, is called for every trusted-contact token received in a
+	// privacy_token notification, after it has been stored locally and acked as usual.
+	//
+	// Relay/observer builds (DisableKeyManagement=true) need this because their store is
+	// NOT shared with the real device: acking the notification consumes it from WhatsApp's
+	// queue, so the phone never learns the token and its next DM to that contact is
+	// rejected by the server with error 463. ensureTCToken is a pure local-store read with
+	// no network fallback, so the loss is permanent per-contact (short of a history sync).
+	// The hook lets the relay forward the token to the device out-of-band.
+	//
+	// sender is the raw non-AD `from` JID; senderLID is the resolved storage JID this
+	// client would key the token under. Consumers should prefer re-resolving from sender
+	// against their own LID store and fall back to senderLID.
+	PrivacyTokenHook func(sender, senderLID types.JID, token []byte, timestamp time.Time)
+
 	DisableLoginAutoReconnect bool
 
 	sendActiveReceipts atomic.Uint32

@@ -332,6 +332,14 @@ func (cli *Client) handlePrivacyTokenNotification(ctx context.Context, node *waB
 		} else {
 			cli.Log.Debugf("Received privacy token from %s (ts: %v)", senderLID, timestamp)
 		}
+		// Relay/observer builds forward the token to the real device: this client's store
+		// is not the device's, and the ack below drops the notification from WhatsApp's
+		// queue for good. See the PrivacyTokenHook doc comment.
+		if cli.PrivacyTokenHook != nil {
+			tokenCopy := make([]byte, len(token))
+			copy(tokenCopy, token)
+			go cli.PrivacyTokenHook(sender, senderLID, tokenCopy, timestamp)
+		}
 	}
 }
 
